@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASME BTH-1 Pin Sizing Calculator</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --primary: #1e3a8a;
+            --accent: #2563eb;
+            --border: #cbd5e1;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .calculator-container {
+            max-width: 650px;
+            margin: 20px auto;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--border);
+        }
+
+        h2 {
+            color: var(--primary);
+            margin-top: 0;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+            font-size: 22px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: var(--text-main);
+        }
+
+        .unit-label {
+            color: var(--text-muted);
+            font-weight: normal;
+            font-size: 12px;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 15px;
+            box-sizing: border-box;
+            background-color: #fff;
+        }
+
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        button {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: var(--accent);
+        }
+
+        .results {
+            margin-top: 25px;
+            background-color: #f8fafc;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .result-row:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .result-value {
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--primary);
+        }
+
+        .governing {
+            color: #b91c1c;
+            font-weight: 800;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator-container">
+    <h2>ASME BTH-1 Pin Sizing Calculator</h2>
+    <form id="pinForm">
+        <div class="form-group">
+            <label for="category">ASME BTH-1 Design Category</label>
+            <select id="category" onchange="calculatePin()">
+                <option value="B" selected>Category B (Nd = 3.00 - Outdoor / Marine / Hoists)</option>
+                <option value="A">Category A (Nd = 2.00 - Predictable / Controlled)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="loadP">Total Applied Load (P) <span class="unit-label">[kg]</span></label>
+            <input type="number" id="loadP" value="20000" step="any" required oninput="calculatePin()">
+        </div>
+
+        <div class="form-group">
+            <label for="gapG">Effective Bending Moment Arm (g) <span class="unit-label">[cm]</span></label>
+            <input type="number" id="gapG" value="4.0" step="any" required oninput="calculatePin()">
+        </div>
+
+        <div class="form-group">
+            <label for="fy">Pin Yield Strength (Fy) <span class="unit-label">[kg/cm&sup2;]</span></label>
+            <input type="number" id="fy" value="4900" step="any" required oninput="calculatePin()">
+        </div>
+
+        <div class="form-group">
+            <label for="fu">Pin Ultimate Tensile Strength (Fu) <span class="unit-label">[kg/cm&sup2;]</span></label>
+            <input type="number" id="fu" value="6500" step="any" required oninput="calculatePin()">
+        </div>
+    </form>
+
+    <div class="results" id="resultsBlock">
+        <div class="result-row">
+            <span class="result-label">Design Factor (Nd):</span>
+            <span class="result-value" id="resNd">-</span>
+        </div>
+        <div class="result-row">
+            <span class="result-label">Allowable Shear Stress (Fv):</span>
+            <span class="result-value" id="resFv">-</span>
+        </div>
+        <div class="result-row">
+            <span class="result-label">Allowable Bending Stress (Fb):</span>
+            <span class="result-value" id="resFb">-</span>
+        </div>
+        <div class="result-row">
+            <span class="result-label">Min. Dia. for Double Shear (d_shear):</span>
+            <span class="result-value" id="resDshear">-</span>
+        </div>
+        <div class="result-row">
+            <span class="result-label">Min. Dia. for Bending (d_bending):</span>
+            <span class="result-value" id="resDbending">-</span>
+        </div>
+        <div class="result-row" style="margin-top: 10px; background-color: #e0f2fe; padding: 12px; border-radius: 6px;">
+            <span class="result-label" style="color: #0369a1; font-weight: 700;">REQUIRED PIN DIAMETER:</span>
+            <span class="result-value governing" id="resDgov" style="font-size: 18px;">-</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calculatePin() {
+        const cat = document.getElementById('category').value;
+        const P = parseFloat(document.getElementById('loadP').value);
+        const g = parseFloat(document.getElementById('gapG').value);
+        const Fy = parseFloat(document.getElementById('fy').value);
+        const Fu = parseFloat(document.getElementById('fu').value);
+
+        if (isNaN(P) || isNaN(g) || isNaN(Fy) || isNaN(Fu) || P <= 0 || g <= 0 || Fy <= 0) {
+            return;
+        }
+
+        // Design factor Nd
+        const Nd = (cat === 'B') ? 3.00 : 2.00;
+
+        // BTH-1 Allowable Stresses (kg/cm2)
+        // Shear: Fv = Fy / (sqrt(3) * Nd)
+        const Fv = Fy / (Math.sqrt(3) * Nd);
+
+        // Bending: Fb = Fy / Nd
+        const Fb = Fy / Nd;
+
+        // 1. Double Shear Diameter (P / 2 across 2 shear planes)
+        // Tau = (P / 2) / (PI * d^2 / 4) = 2*P / (PI * d^2) <= Fv
+        // d >= sqrt( 2*P / (PI * Fv) )
+        const d_shear = Math.sqrt((2 * P) / (Math.PI * Fv));
+
+        // 2. Bending Diameter
+        // M = P * g / 4
+        // S = PI * d^3 / 32
+        // Sigma = M / S = (8 * P * g) / (PI * d^3) <= Fb
+        // d >= cbrt( (8 * P * g) / (PI * Fb) )
+        const M = (P * g) / 4.0;
+        const d_bending = Math.cbrt((8 * M) / (Math.PI * Fb));
+
+        // Governing Diameter
+        const d_gov = Math.max(d_shear, d_bending);
+        const govMode = (d_bending >= d_shear) ? "Bending Governs" : "Double Shear Governs";
+
+        // Render Results
+        document.getElementById('resNd').innerText = Nd.toFixed(2);
+        document.getElementById('resFv').innerText = Fv.toFixed(1) + " kg/cm²";
+        document.getElementById('resFb').innerText = Fb.toFixed(1) + " kg/cm²";
+        document.getElementById('resDshear').innerText = d_shear.toFixed(2) + " cm";
+        document.getElementById('resDbending').innerText = d_bending.toFixed(2) + " cm";
+        document.getElementById('resDgov').innerText = d_gov.toFixed(2) + " cm (" + govMode + ")";
+    }
+
+    // Initial run
+    calculatePin();
+</script>
+
+</body>
+</html>
